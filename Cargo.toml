@@ -70,7 +70,14 @@ required-features = ["benchmark"]
 [dependencies]
 counter = "0.7.0"
 dashmap = "6.1.0"
-fastrand = { version = "2.3.0", features = ["js"] }
+# Encribe fork: dropped the "js" feature. Upstream enables it so fastrand
+# can seed itself from JS Math.random() in browsers; the feature transitively
+# pulls getrandom/js → wasm-bindgen, which SpacetimeDB rejects. SpacetimeDB
+# modules supply their own deterministic RNG via a custom getrandom backend
+# (see CLAUDE.md §13 in the consuming project), so fastrand's default seeding
+# is fine for our use of lingua (the detector uses fastrand only for
+# tie-breaking, not security-sensitive RNG).
+fastrand = { version = "2.3.0" }
 fst = "0.4.7"
 include_dir = "0.7.4"
 itertools = "0.14.0"
@@ -167,9 +174,16 @@ titlecase = { version = "3.6.0", optional = true }
 whatlang = { version = "0.18.0", optional = true }
 whichlang = { version = "0.1.1", optional = true }
 
-[target.'cfg(target_family = "wasm")'.dependencies]
-serde-wasm-bindgen = "0.6.5"
-wasm-bindgen = "0.2.106"
+# Encribe fork: removed wasm-bindgen / serde-wasm-bindgen target dependencies
+# so lingua compiles for SpacetimeDB WASM modules (which reject any
+# wasm-bindgen-using crate). Upstream pulls these unconditionally on
+# `cfg(target_family = "wasm")` to expose a JavaScript API exposed via
+# `mod wasm;` in src/lib.rs (also removed in this fork). We only use the
+# Rust API, so the JS surface is dead weight that breaks the build.
+#
+# [target.'cfg(target_family = "wasm")'.dependencies]
+# serde-wasm-bindgen = "0.6.5"
+# wasm-bindgen = "0.2.106"
 
 [workspace.dependencies]
 include_dir = "0.7.4"
@@ -183,8 +197,11 @@ tempfile = "3.24.0"
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 criterion = "0.8.1"
 
-[target.'cfg(target_family = "wasm")'.dev-dependencies]
-wasm-bindgen-test = "0.3.56"
+# Encribe fork: removed wasm-bindgen-test dev-dep paired with the dropped
+# wasm-bindgen integration above.
+#
+# [target.'cfg(target_family = "wasm")'.dev-dependencies]
+# wasm-bindgen-test = "0.3.56"
 
 [features]
 default = [

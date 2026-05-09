@@ -409,11 +409,9 @@ pub use detector::LanguageDetector;
 pub use isocode::{IsoCode639_1, IsoCode639_3};
 pub use language::Language;
 pub use result::DetectionResult;
-#[cfg(target_family = "wasm")]
-pub use wasm::{
-    ConfidenceValue, DetectionResult as WasmDetectionResult,
-    LanguageDetectorBuilder as WasmLanguageDetectorBuilder,
-};
+// Encribe fork: removed `pub use wasm::*` re-export and `mod wasm;`
+// declaration below. Upstream exposes a JavaScript API on wasm targets via
+// wasm-bindgen, which SpacetimeDB rejects. We only need the Rust detector.
 pub use writer::{
     LanguageModelFilesWriter, MostCommonNgramsWriter, TestDataFilesWriter, UniqueNgramsWriter,
 };
@@ -434,10 +432,11 @@ mod writer;
 #[cfg(feature = "python")]
 mod python;
 
-#[cfg(target_family = "wasm")]
-mod wasm;
+// Encribe fork: removed `#[cfg(target_family = "wasm")] mod wasm;`.
+// `convert_byte_indices_to_char_indices` below was previously gated on
+// `any(target_family = "wasm", feature = "python")`; now python-only.
 
-#[cfg(any(target_family = "wasm", feature = "python"))]
+#[cfg(feature = "python")]
 pub(crate) fn convert_byte_indices_to_char_indices(
     results: &Vec<DetectionResult>,
     text: &str,
